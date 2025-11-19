@@ -24,24 +24,40 @@ export default function User({ id }: UserProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let ignore = false;
+    const abortController = new AbortController();
+
     async function fetchUser() {
       setIsLoading(true);
       setError(null);
       try {
         const response = await fetch(
-          `https://jsonplaceholder.typicode.com/users/${id}`
+          `https://jsonplaceholder.typicode.com/users/${id}`,
+          { signal: abortController.signal }
         );
         if (!response.ok) throw new Error("User not found");
         const data: UserData = await response.json();
-        setUser(data);
+
+        if (!ignore) {
+          setUser(data);
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "An error occurred");
+        if (!ignore && err instanceof Error && err.name !== "AbortError") {
+          setError(err.message);
+        }
       } finally {
-        setIsLoading(false);
+        if (!ignore) {
+          setIsLoading(false);
+        }
       }
     }
 
     fetchUser();
+
+    return () => {
+      ignore = true;
+      abortController.abort();
+    };
   }, [id]);
 
   if (isLoading) return <div>Loading...</div>;
