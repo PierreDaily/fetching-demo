@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 interface UserData {
   id: number;
@@ -14,54 +14,30 @@ interface UserData {
   };
 }
 
+async function fetchUser(id: number): Promise<UserData> {
+  const response = await fetch(
+    `https://jsonplaceholder.typicode.com/users/${id}`
+  );
+  if (!response.ok) throw new Error("User not found");
+  return response.json();
+}
+
 interface UserProps {
   id: number;
 }
 
 export default function User({ id }: UserProps) {
-  const [user, setUser] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let ignore = false;
-    const abortController = new AbortController();
-
-    async function fetchUser() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await fetch(
-          `https://jsonplaceholder.typicode.com/users/${id}`,
-          { signal: abortController.signal }
-        );
-        if (!response.ok) throw new Error("User not found");
-        const data: UserData = await response.json();
-
-        if (!ignore) {
-          setUser(data);
-        }
-      } catch (err) {
-        if (!ignore && err instanceof Error && err.name !== "AbortError") {
-          setError(err.message);
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    fetchUser();
-
-    return () => {
-      ignore = true;
-      abortController.abort();
-    };
-  }, [id]);
+  const {
+    data: user,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["user", id],
+    queryFn: () => fetchUser(id),
+  });
 
   if (isLoading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
+  if (error) return <div>Error: {error.message}</div>;
   if (!user) return null;
 
   return (
