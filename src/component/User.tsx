@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 
 interface UserData {
   id: number;
@@ -27,18 +27,10 @@ interface UserProps {
 }
 
 export default function User({ id }: UserProps) {
-  const {
-    data: user,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data: user } = useSuspenseQuery({
     queryKey: ["user", id],
     queryFn: () => fetchUser(id),
   });
-
-  if (isLoading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error.message}</div>;
-  if (!user) return null;
 
   return (
     <div

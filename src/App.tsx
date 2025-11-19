@@ -1,8 +1,13 @@
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ErrorBoundary } from "react-error-boundary";
 import User from "./component/User";
 
 const queryClient = new QueryClient();
+
+function ErrorFallback({ error }: { error: Error }) {
+  return <div>Error: {error.message}</div>;
+}
 
 export default function App() {
   const [userId, setUserId] = useState<number>(1);
@@ -24,7 +29,11 @@ export default function App() {
             />
           </label>
         </div>
-        <User id={userId} />
+        <ErrorBoundary FallbackComponent={ErrorFallback} resetKeys={[userId]}>
+          <Suspense fallback={<div>Loading...</div>}>
+            <User id={userId} />
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </QueryClientProvider>
   );
